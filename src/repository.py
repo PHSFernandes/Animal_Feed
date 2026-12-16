@@ -4,15 +4,59 @@ from typing import Any
 from src.database import CustomDietTemplate, Owner, Patient, PatientDiet, SessionLocal, Vet
 
 
-def get_or_create_vet(name: str, license_number: str = "", clinic_name: str = "") -> int:
+def upsert_vet(
+    name: str,
+    license_number: str = "",
+    clinic_name: str = "",
+    clinic_address: str = "",
+    clinic_contact: str = "",
+) -> dict[str, Any]:
     with SessionLocal() as db:
         vet = db.query(Vet).filter(Vet.name == name.strip()).first()
         if not vet:
-            vet = Vet(name=name.strip(), license_number=license_number, clinic_name=clinic_name)
+            vet = Vet(
+                name=name.strip(),
+                license_number=license_number.strip(),
+                clinic_name=clinic_name.strip(),
+                clinic_address=clinic_address.strip(),
+                clinic_contact=clinic_contact.strip(),
+            )
             db.add(vet)
-            db.commit()
-            db.refresh(vet)
-        return vet.id
+        else:
+            vet.license_number = license_number.strip()
+            vet.clinic_name = clinic_name.strip()
+            vet.clinic_address = clinic_address.strip()
+            vet.clinic_contact = clinic_contact.strip()
+        db.commit()
+        db.refresh(vet)
+        return {
+            "id": vet.id,
+            "name": vet.name,
+            "license_number": vet.license_number,
+            "clinic_name": vet.clinic_name,
+            "clinic_address": vet.clinic_address,
+            "clinic_contact": vet.clinic_contact,
+        }
+
+
+def get_or_create_vet(name: str, license_number: str = "", clinic_name: str = "") -> int:
+    data = upsert_vet(name=name, license_number=license_number, clinic_name=clinic_name)
+    return data["id"]
+
+
+def list_vets() -> list[dict[str, Any]]:
+    with SessionLocal() as db:
+        return [
+            {
+                "id": v.id,
+                "name": v.name,
+                "license_number": v.license_number or "",
+                "clinic_name": v.clinic_name or "",
+                "clinic_address": v.clinic_address or "",
+                "clinic_contact": v.clinic_contact or "",
+            }
+            for v in db.query(Vet).order_by(Vet.name).all()
+        ]
 
 
 def save_owner_and_patient(
