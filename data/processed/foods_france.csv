@@ -1,0 +1,10 @@
+food_id,source,country,food_name,energy_kcal,water_g,protein_g,fat_g,carbohydrate_g,fiber_g,ash_g,calcium_mg,phosphorus_mg,sodium_mg,potassium_mg,taurine_mg
+fr_ciqual_000001,CIQUAL,FR,"Blanc de poulet, cru",110,75.0,23.1,1.2,0.0,0.0,1.1,11,210,65,255,15.0
+fr_ciqual_000002,CIQUAL,FR,"Riz blanc, cuit",130,68.4,2.7,0.3,28.2,0.4,0.4,10,43,1,35,0.0
+fr_ciqual_000003,CIQUAL,FR,"Huile de saumon",902,0.0,0.0,100.0,0.0,0.0,0.0,0,0,0,0,0.0
+fr_ciqual_000004,CIQUAL,FR,"Carotte, cuite",35,90.2,0.8,0.2,8.2,3.0,0.6,30,30,58,235,0.0
+fr_ciqual_000005,CIQUAL,FR,"Oeuf de poule, cuit",155,74.6,12.6,10.6,1.1,0.0,1.1,50,172,124,126,
+fr_ciqual_000006,CIQUAL,FR,"Foie de boeuf, cru",135,70.8,20.4,3.6,3.9,0.0,1.3,5,387,69,313,68.0
+fr_ciqual_000007,CIQUAL,FR,"Saumon, cru",208,68.5,20.4,13.4,0.0,0.0,1.1,9,240,59,363,130.0
+fr_ciqual_000008,CIQUAL,FR,"Potiron, cuit",20,93.7,0.7,0.1,4.9,1.1,0.6,15,30,1,230,0.0
+fr_ciqual_000009,CIQUAL,FR,"Carbonate de calcium (supplément)",0,0.0,0.0,0.0,0.0,0.0,100.0,40000,0,0,0,0.0
