@@ -1,0 +1,10 @@
+food_id,source,country,food_name,energy_kcal,water_g,protein_g,fat_g,carbohydrate_g,fiber_g,ash_g,calcium_mg,phosphorus_mg,sodium_mg,potassium_mg,taurine_mg
+us_usda_000001,USDA,US,"Chicken breast, raw",110,75.0,23.1,1.2,0.0,0.0,1.1,11,210,65,255,15.0
+us_usda_000002,USDA,US,"Rice, white, cooked",130,68.4,2.7,0.3,28.2,0.4,0.4,10,43,1,35,0.0
+us_usda_000003,USDA,US,"Salmon oil",902,0.0,0.0,100.0,0.0,0.0,0.0,0,0,0,0,0.0
+us_usda_000004,USDA,US,"Carrots, cooked",35,90.2,0.8,0.2,8.2,3.0,0.6,30,30,58,235,0.0
+us_usda_000005,USDA,US,"Egg, whole, boiled",155,74.6,12.6,10.6,1.1,0.0,1.1,50,172,124,126,
+us_usda_000006,USDA,US,"Beef liver, raw",135,70.8,20.4,3.6,3.9,0.0,1.3,5,387,69,313,68.0
+us_usda_000007,USDA,US,"Salmon, raw",208,68.5,20.4,13.4,0.0,0.0,1.1,9,240,59,363,130.0
+us_usda_000008,USDA,US,"Pumpkin, cooked",20,93.7,0.7,0.1,4.9,1.1,0.6,15,30,1,230,0.0
+us_usda_000009,USDA,US,"Calcium carbonate (supplement)",0,0.0,0.0,0.0,0.0,0.0,100.0,40000,0,0,0,0.0
