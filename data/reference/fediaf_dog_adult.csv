@@ -1,0 +1,7 @@
+nutrient,unit,min_per_1000kcal
+protein_g,g,45.0
+fat_g,g,13.75
+calcium_mg,mg,1250.0
+phosphorus_mg,mg,1000.0
+potassium_mg,mg,1250.0
+sodium_mg,mg,250.0
