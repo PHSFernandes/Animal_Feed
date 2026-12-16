@@ -25,6 +25,8 @@ class Vet(Base):
     name = Column(String(150), nullable=False)
     license_number = Column(String(50), nullable=True)
     clinic_name = Column(String(150), nullable=True)
+    clinic_address = Column(String(250), nullable=True)
+    clinic_contact = Column(String(150), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     owners = relationship("Owner", back_populates="vet")
