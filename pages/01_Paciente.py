@@ -20,7 +20,45 @@ if not vet_data:
 
 st.caption(f"MVD: **{vet_data['name']}** ({vet_data['license_number']}) — **{vet_data['clinic_name']}**")
 
+patients = list_patients_for_vet(vet_data["id"])
+
+if patients:
+    with st.expander("Carregar Ficha Clínica Existente", expanded=True):
+        patient_map = {
+            f"ID {p['id']} — {p['patient_name']} ({t(p['species'], lang)} | Tutor: {p['owner_name']} | {p['weight_kg']:.1f} kg)": p
+            for p in patients
+        }
+        chosen_label = st.selectbox("Seleccionar Paciente", list(patient_map.keys()))
+        if st.button("Carregar Paciente Seleccionado"):
+            sel = patient_map[chosen_label]
+            obesity_prone = "obes" in (sel["condition"] or "").lower()
+            rer = calculate_rer(sel["weight_kg"])
+            factor = default_mer_factor(
+                species=sel["species"],
+                neutered=sel["neutered"],
+                obesity_prone=obesity_prone,
+            )
+            mer = calculate_mer(rer, factor)
+
+            st.session_state["patient"] = {
+                "id": sel["id"],
+                "name": sel["patient_name"],
+                "owner_name": sel["owner_name"],
+                "species": sel["species"],
+                "breed": sel["breed"],
+                "current_weight_kg": sel["weight_kg"],
+                "neutered": sel["neutered"],
+                "primary_condition": sel["condition"],
+                "rer": rer,
+                "mer": mer,
+            }
+            st.success(
+                f"Ficha carregada: **{sel['patient_name']}** | "
+                f"RER: {rer:.0f} kcal/dia | MER: {mer:.0f} kcal/dia"
+            )
+
 with st.form("clinical_registration"):
+    st.subheader("Registar Novo Paciente")
     col1, col2 = st.columns(2)
     with col1:
         st.subheader(t("owner_header", lang))
@@ -75,7 +113,13 @@ with st.form("clinical_registration"):
             )
             st.success(f"{t('saved_success', lang)} (ID Paciente: {patient_id} | MER: {mer:.0f} kcal/dia)")
 
-patients = list_patients_for_vet(vet_data["id"])
+if st.session_state.get("patient", {}).get("id"):
+    p_act = st.session_state["patient"]
+    st.info(
+        f"**Paciente Activo na Sessão:** {p_act['name']} (Tutor: {p_act.get('owner_name', '-')}) | "
+        f"Peso: {p_act['current_weight_kg']:.1f} kg | MER: {p_act.get('mer', 0):.0f} kcal/dia"
+    )
+
 if patients:
     st.divider()
     st.subheader("Pacientes Registados")
