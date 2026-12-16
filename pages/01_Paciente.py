@@ -1,11 +1,15 @@
 from __future__ import annotations
 import streamlit as st
 from src.database import init_db
+from src.energy import calculate_mer, calculate_rer, default_mer_factor
 from src.i18n import t
 from src.repository import list_patients_for_vet, save_owner_and_patient
 
 init_db()
 lang = st.session_state.get("lang", "pt")
+
+if "patient" not in st.session_state:
+    st.session_state["patient"] = {}
 
 st.title("1. " + t("patient_form_header", lang))
 
@@ -50,6 +54,11 @@ with st.form("clinical_registration"):
                     "primary_condition": condition,
                 },
             )
+            obesity_prone = "obes" in condition.lower()
+            rer = calculate_rer(weight_kg)
+            factor = default_mer_factor(species=species, neutered=neutered, obesity_prone=obesity_prone)
+            mer = calculate_mer(rer, factor)
+
             st.session_state["patient"].update(
                 {
                     "id": patient_id,
@@ -60,9 +69,11 @@ with st.form("clinical_registration"):
                     "current_weight_kg": weight_kg,
                     "neutered": neutered,
                     "primary_condition": condition,
+                    "rer": rer,
+                    "mer": mer,
                 }
             )
-            st.success(f"{t('saved_success', lang)} (ID Paciente: {patient_id})")
+            st.success(f"{t('saved_success', lang)} (ID Paciente: {patient_id} | MER: {mer:.0f} kcal/dia)")
 
 patients = list_patients_for_vet(vet_data["id"])
 if patients:
