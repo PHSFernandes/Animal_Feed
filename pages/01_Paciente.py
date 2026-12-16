@@ -22,47 +22,82 @@ st.caption(f"MVD: **{vet_data['name']}** ({vet_data['license_number']}) — **{v
 
 patients = list_patients_for_vet(vet_data["id"])
 
+def _activate_patient(sel: dict) -> None:
+    obesity_prone = "obes" in (sel["condition"] or "").lower()
+    rer = calculate_rer(sel["weight_kg"])
+    factor = default_mer_factor(
+        species=sel["species"],
+        neutered=sel["neutered"],
+        obesity_prone=obesity_prone,
+    )
+    mer = calculate_mer(rer, factor)
+
+    st.session_state["patient"] = {
+        "id": sel["id"],
+        "name": sel["patient_name"],
+        "owner_name": sel["owner_name"],
+        "species": sel["species"],
+        "breed": sel["breed"],
+        "current_weight_kg": sel["weight_kg"],
+        "neutered": sel["neutered"],
+        "primary_condition": sel["condition"],
+        "rer": rer,
+        "mer": mer,
+    }
+    st.success(
+        f"Ficha carregada: **{sel['patient_name']}** (Tutor: {sel['owner_name']}) | "
+        f"RER: {rer:.0f} kcal/dia | MER: {mer:.0f} kcal/dia"
+    )
+
+# --- BLOCO 1: CARREGAR FICHA CLÍNICA EXISTENTE (POR TUTOR OU POR ANIMAL) ---
 if patients:
     with st.expander("Carregar Ficha Clínica Existente", expanded=True):
-        patient_map = {
-            f"ID {p['id']} — {p['patient_name']} ({t(p['species'], lang)} | Tutor: {p['owner_name']} | {p['weight_kg']:.1f} kg)": p
-            for p in patients
-        }
-        chosen_label = st.selectbox("Seleccionar Paciente", list(patient_map.keys()))
-        if st.button("Carregar Paciente Seleccionado"):
-            sel = patient_map[chosen_label]
-            obesity_prone = "obes" in (sel["condition"] or "").lower()
-            rer = calculate_rer(sel["weight_kg"])
-            factor = default_mer_factor(
-                species=sel["species"],
-                neutered=sel["neutered"],
-                obesity_prone=obesity_prone,
-            )
-            mer = calculate_mer(rer, factor)
+        search_mode = st.radio(
+            "Pesquisar ficha por:",
+            options=["Tutor", "Animal"],
+            horizontal=True,
+        )
 
-            st.session_state["patient"] = {
-                "id": sel["id"],
-                "name": sel["patient_name"],
-                "owner_name": sel["owner_name"],
-                "species": sel["species"],
-                "breed": sel["breed"],
-                "current_weight_kg": sel["weight_kg"],
-                "neutered": sel["neutered"],
-                "primary_condition": sel["condition"],
-                "rer": rer,
-                "mer": mer,
+        selected_patient_obj = None
+
+        if search_mode == "Tutor":
+            unique_owners = sorted({p["owner_name"] for p in patients})
+            chosen_owner = st.selectbox("Seleccionar Tutor", unique_owners)
+            owner_pets = [p for p in patients if p["owner_name"] == chosen_owner]
+
+            pet_map = {
+                f"{p['patient_name']} ({t(p['species'], lang)} | {p['breed'] or '-'} | {p['weight_kg']:.1f} kg | ID {p['id']})": p
+                for p in owner_pets
             }
-            st.success(
-                f"Ficha carregada: **{sel['patient_name']}** | "
-                f"RER: {rer:.0f} kcal/dia | MER: {mer:.0f} kcal/dia"
+            chosen_pet_label = st.selectbox(
+                f"Animais sob tutela de {chosen_owner} ({len(owner_pets)})",
+                list(pet_map.keys()),
             )
+            selected_patient_obj = pet_map[chosen_pet_label]
 
+        else:
+            all_pets_map = {
+                f"{p['patient_name']} (Tutor: {p['owner_name']} | {t(p['species'], lang)} | {p['weight_kg']:.1f} kg | ID {p['id']})": p
+                for p in sorted(patients, key=lambda x: x["patient_name"].lower())
+            }
+            chosen_pet_label = st.selectbox("Seleccionar Animal", list(all_pets_map.keys()))
+            selected_patient_obj = all_pets_map[chosen_pet_label]
+
+        if st.button("Carregar Paciente Seleccionado") and selected_patient_obj:
+            _activate_patient(selected_patient_obj)
+
+# --- BLOCO 2: REGISTAR NOVO ANIMAL (COM TUTOR EXISTENTE OU NOVO) ---
 with st.form("clinical_registration"):
     st.subheader("Registar Novo Paciente")
     col1, col2 = st.columns(2)
     with col1:
         st.subheader(t("owner_header", lang))
-        owner_name = st.text_input(t("owner_name", lang), value="")
+        existing_owners = sorted({p["owner_name"] for p in patients}) if patients else []
+        owner_choice = st.selectbox(
+            "Tutor já registado (ou escolha 'Novo Tutor')",
+            options=["+ Novo Tutor"] + existing_owners,
+        )
+        new_owner_name = st.text_input(t("owner_name", lang) + " (se Novo Tutor)", value="")
         owner_contact = st.text_input(t("owner_contact", lang), value="")
 
     with col2:
@@ -76,12 +111,13 @@ with st.form("clinical_registration"):
 
     submitted = st.form_submit_button(t("save_patient_btn", lang), type="primary")
     if submitted:
-        if not owner_name.strip() or not patient_name.strip():
+        final_owner_name = new_owner_name.strip() if owner_choice == "+ Novo Tutor" else owner_choice
+        if not final_owner_name or not patient_name.strip():
             st.error("Preencha o nome do Tutor e do Paciente.")
         else:
             patient_id = save_owner_and_patient(
                 vet_id=vet_data["id"],
-                owner_name=owner_name,
+                owner_name=final_owner_name,
                 owner_contact=owner_contact,
                 patient_data={
                     "name": patient_name,
@@ -92,26 +128,18 @@ with st.form("clinical_registration"):
                     "primary_condition": condition,
                 },
             )
-            obesity_prone = "obes" in condition.lower()
-            rer = calculate_rer(weight_kg)
-            factor = default_mer_factor(species=species, neutered=neutered, obesity_prone=obesity_prone)
-            mer = calculate_mer(rer, factor)
-
-            st.session_state["patient"].update(
+            _activate_patient(
                 {
                     "id": patient_id,
-                    "name": patient_name,
-                    "owner_name": owner_name,
+                    "patient_name": patient_name,
+                    "owner_name": final_owner_name,
                     "species": species,
                     "breed": breed,
-                    "current_weight_kg": weight_kg,
+                    "weight_kg": weight_kg,
                     "neutered": neutered,
-                    "primary_condition": condition,
-                    "rer": rer,
-                    "mer": mer,
+                    "condition": condition,
                 }
             )
-            st.success(f"{t('saved_success', lang)} (ID Paciente: {patient_id} | MER: {mer:.0f} kcal/dia)")
 
 if st.session_state.get("patient", {}).get("id"):
     p_act = st.session_state["patient"]
@@ -122,5 +150,5 @@ if st.session_state.get("patient", {}).get("id"):
 
 if patients:
     st.divider()
-    st.subheader("Pacientes Registados")
+    st.subheader("Todos os Pacientes Registados")
     st.dataframe(patients, use_container_width=True)
