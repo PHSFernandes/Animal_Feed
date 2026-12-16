@@ -1,4 +1,5 @@
 from __future__ import annotations
+from datetime import date
 import pandas as pd
 import streamlit as st
 from src.i18n import COUNTRY_CONFIG, t
@@ -8,10 +9,15 @@ from src.nutrition_calc import (
     nutrients_dry_matter,
     nutrients_per_1000_kcal,
 )
+from src.pdf_report import generate_prescription_pdf
 
 lang = st.session_state.get("lang", "pt")
 country_code = st.session_state.get("selected_country", "PT")
 patient = st.session_state.get("patient", {"species": "dog", "mer": 600.0})
+vet_data = st.session_state.get(
+    "vet_data",
+    {"name": "MVD Não Registado", "license_number": "-", "clinic_name": "Clínica Veterinária"},
+)
 
 st.title("5. " + t("results_title", lang))
 
@@ -67,3 +73,35 @@ if missing_report:
     for nutr, foods_missing in missing_report.items():
         if nutr in {"taurine_mg", "calcium_mg", "phosphorus_mg", "protein_g", "fat_g"}:
             st.write(f"- **{nutr}**: {', '.join(foods_missing)}")
+
+st.divider()
+st.subheader("Emissão de Prescrição Clínica (PDF)")
+
+col_d, col_n = st.columns([1, 3])
+with col_d:
+    prescription_date = st.date_input("Data da Prescrição", value=date.today())
+with col_n:
+    clinical_notes = st.text_area(
+        "Instruções de Preparação / Posologia (deixe em branco para usar o texto padrão no idioma seleccionado)",
+        height=90,
+    )
+
+pdf_bytes = generate_prescription_pdf(
+    lang=lang,
+    vet_data=vet_data,
+    patient_data=patient,
+    recipe_items=recipe,
+    total_kcal=float(totals["energy_kcal"]),
+    total_weight_g=float(totals["total_weight_g"]),
+    clinical_notes=clinical_notes,
+    issue_date=prescription_date.strftime("%Y-%m-%d"),
+)
+
+patient_slug = str(patient.get("name", "paciente")).replace(" ", "_")
+st.download_button(
+    label=f"Descarregar Prescrição PDF ({lang.upper()})",
+    data=pdf_bytes,
+    file_name=f"Prescricao_{patient_slug}_{prescription_date.strftime('%Y%m%d')}.pdf",
+    mime="application/pdf",
+    type="primary",
+)
